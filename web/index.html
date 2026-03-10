@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Ads Integration — POC Dashboard</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f6fa;
+            color: #2d3436;
+            line-height: 1.6;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+        header {
+            background: linear-gradient(135deg, #1a73e8, #4285f4);
+            color: white;
+            padding: 32px 24px;
+            margin-bottom: 32px;
+            border-radius: 12px;
+        }
+        header h1 { font-size: 1.6rem; font-weight: 600; }
+        header p { opacity: 0.85; margin-top: 4px; font-size: 0.95rem; }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            margin-bottom: 24px;
+        }
+        .card h2 {
+            font-size: 1.1rem;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+            color: #1a73e8;
+        }
+        .card h3 {
+            font-size: 0.95rem;
+            margin: 16px 0 10px;
+            color: #333;
+        }
+
+        label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 4px; color: #555; }
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+            transition: border-color 0.2s;
+        }
+        input:focus, select:focus { outline: none; border-color: #4285f4; }
+
+        button {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        button:hover { background: #1557b0; }
+        button.secondary { background: #5f6368; }
+        button.secondary:hover { background: #3c4043; }
+        button.success { background: #0d904f; }
+        button.success:hover { background: #0a7a42; }
+        button.danger { background: #d93025; }
+        button.danger:hover { background: #b3261e; }
+        button.small { padding: 4px 10px; font-size: 0.8rem; }
+        button.warning { background: #e37400; }
+        button.warning:hover { background: #c46200; }
+
+        .status-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .badge-new { background: #e8f0fe; color: #1a73e8; }
+        .badge-qualified { background: #fef7e0; color: #e37400; }
+        .badge-opportunity { background: #fce8e6; color: #d93025; }
+        .badge-closed_won { background: #e6f4ea; color: #0d904f; }
+        .badge-website { background: #e8f0fe; color: #1a73e8; }
+        .badge-google_lead_form { background: #fef7e0; color: #e37400; }
+
+        .auth-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .auth-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: #d93025;
+        }
+        .auth-dot.connected { background: #0d904f; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th { text-align: left; font-size: 0.8rem; color: #5f6368; padding: 8px; border-bottom: 2px solid #f0f0f0; }
+        td { padding: 10px 8px; border-bottom: 1px solid #f5f5f5; font-size: 0.88rem; }
+        tr:hover td { background: #fafbfc; }
+
+        .toast {
+            position: fixed; bottom: 24px; right: 24px;
+            padding: 12px 20px; border-radius: 8px;
+            color: white; font-size: 0.9rem;
+            opacity: 0; transition: opacity 0.3s; z-index: 1000;
+        }
+        .toast.show { opacity: 1; }
+        .toast.success { background: #0d904f; }
+        .toast.error { background: #d93025; }
+
+        .empty-state { text-align: center; padding: 24px; color: #999; font-size: 0.9rem; }
+        .actions { display: flex; gap: 6px; align-items: center; }
+
+        .inline-form { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+        .inline-form .field { flex: 1; min-width: 150px; }
+        .inline-form .field label { margin-bottom: 2px; }
+        .inline-form .field input,
+        .inline-form .field select { margin-bottom: 0; }
+        .inline-form button { align-self: flex-end; white-space: nowrap; height: 40px; }
+
+        .method-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+        .method-gclid { background: #e8f0fe; color: #1a73e8; }
+        .method-enhanced { background: #fce8e6; color: #d93025; }
+        .method-both { background: #e6f4ea; color: #0d904f; }
+
+        .section-desc {
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 16px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 24px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            font-weight: 500;
+            color: #5f6368;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+            background: none;
+            border-radius: 0;
+        }
+        .tab:hover { color: #1a73e8; background: none; }
+        .tab.active { color: #1a73e8; border-bottom-color: #1a73e8; background: none; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Google Ads Integration — POC</h1>
+            <p>Capture leads, configure conversion events, and upload offline conversions with dual identification</p>
+        </header>
+
+        <!-- Auth Section -->
+        <div class="card">
+            <h2>Google Ads Connection</h2>
+            <div class="auth-status">
+                <div class="auth-dot" id="authDot"></div>
+                <span id="authText">Checking...</span>
+            </div>
+            <div id="authActions">
+                <button onclick="connectGoogle()">Connect Google Ads</button>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('leads')">Lead Capture</button>
+            <button class="tab" onclick="switchTab('config')">Conversion Configuration</button>
+            <button class="tab" onclick="switchTab('contacts')">Contacts & Pipeline</button>
+        </div>
+
+        <!-- Tab 1: Lead Capture -->
+        <div id="tab-leads" class="tab-content active">
+            <div class="grid">
+                <div class="card">
+                    <h2>Flow 1 — Website Lead</h2>
+                    <p class="section-desc">Simulates a website form submission with GCLID + UTM params</p>
+                    <form id="websiteLeadForm" onsubmit="submitWebsiteLead(event)">
+                        <label>Name</label>
+                        <input type="text" name="name" placeholder="John Doe" required>
+                        <label>Email</label>
+                        <input type="email" name="email" placeholder="john@example.com" required>
+                        <label>Phone</label>
+                        <input type="tel" name="phone" placeholder="+14155551234">
+                        <label>GCLID</label>
+                        <input type="text" name="gclid" id="gclidInput" placeholder="Auto-captured from URL">
+                        <label>UTM Source</label>
+                        <input type="text" name="utm_source" id="utmSource" placeholder="google">
+                        <label>UTM Campaign</label>
+                        <input type="text" name="utm_campaign" id="utmCampaign" placeholder="crm-demo">
+                        <button type="submit">Submit Lead</button>
+                    </form>
+                </div>
+                <div class="card">
+                    <h2>Flow 2 — Google Lead Form</h2>
+                    <p class="section-desc">Simulates a Google Lead Form Ads webhook (no GCLID — uses Enhanced Conversions)</p>
+                    <form id="googleLeadForm" onsubmit="submitGoogleLead(event)">
+                        <label>Lead ID</label>
+                        <input type="text" name="lead_id" placeholder="123456" required>
+                        <label>Campaign ID</label>
+                        <input type="text" name="campaign_id" placeholder="789012">
+                        <label>Full Name</label>
+                        <input type="text" name="full_name" placeholder="Jane Smith" required>
+                        <label>Email</label>
+                        <input type="email" name="email" placeholder="jane@example.com" required>
+                        <label>Phone</label>
+                        <input type="tel" name="phone" placeholder="+14155551234">
+                        <button type="submit" class="secondary">Send Webhook</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Configuration -->
+        <div id="tab-config" class="tab-content">
+            <!-- Conversion Actions -->
+            <div class="card">
+                <h2>Conversion Actions</h2>
+                <p class="section-desc">Register Google Ads conversion actions (type UPLOAD_CLICKS). Get the resource name from your Google Ads account under Tools → Conversions.</p>
+
+                <div class="inline-form" style="margin-bottom: 16px;">
+                    <div class="field">
+                        <label>Name</label>
+                        <input type="text" id="caName" placeholder="Deal Closed Won">
+                    </div>
+                    <div class="field">
+                        <label>Resource Name</label>
+                        <input type="text" id="caResource" placeholder="customers/123/conversionActions/456">
+                    </div>
+                    <button onclick="createConversionAction()">Add</button>
+                </div>
+                <div id="conversionActionsContainer">
+                    <div class="empty-state">No conversion actions registered yet.</div>
+                </div>
+            </div>
+
+            <!-- Event Mappings -->
+            <div class="card">
+                <h2>Event Mappings</h2>
+                <p class="section-desc">Map CRM deal stages to conversion actions. When a contact reaches the trigger stage, a conversion is automatically uploaded to Google Ads using dual identification (GCLID + hashed email/phone).</p>
+
+                <div class="inline-form" style="margin-bottom: 16px;">
+                    <div class="field">
+                        <label>Trigger Stage</label>
+                        <select id="emStage">
+                            <option value="new">New</option>
+                            <option value="qualified">Qualified</option>
+                            <option value="opportunity">Opportunity</option>
+                            <option value="closed_won" selected>Closed Won</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Conversion Action</label>
+                        <select id="emAction"></select>
+                    </div>
+                    <div class="field">
+                        <label>Default Value</label>
+                        <input type="number" id="emValue" placeholder="0" value="0" step="0.01">
+                    </div>
+                    <div class="field">
+                        <label>Currency</label>
+                        <input type="text" id="emCurrency" placeholder="USD" value="USD" style="max-width:80px;">
+                    </div>
+                    <button onclick="createEventMapping()">Add Mapping</button>
+                </div>
+                <div id="eventMappingsContainer">
+                    <div class="empty-state">No event mappings configured yet.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Contacts -->
+        <div id="tab-contacts" class="tab-content">
+            <div class="card">
+                <h2>Contacts / Leads</h2>
+                <button onclick="loadContacts()" class="secondary" style="margin-bottom:12px;">Refresh</button>
+                <div id="contactsContainer">
+                    <div class="empty-state">No contacts yet. Submit a lead from the Lead Capture tab.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API = '';
+        let conversionActions = [];
+
+        // --- Tabs ---
+        function switchTab(name) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + name).classList.add('active');
+            event.target.classList.add('active');
+
+            if (name === 'config') { loadConversionActions(); loadEventMappings(); }
+            if (name === 'contacts') { loadContacts(); }
+        }
+
+        // --- URL Param capture ---
+        (function captureParams() {
+            const params = new URLSearchParams(window.location.search);
+            const fields = { gclid: 'gclidInput', utm_source: 'utmSource', utm_campaign: 'utmCampaign' };
+            for (const [param, inputId] of Object.entries(fields)) {
+                const val = params.get(param);
+                if (val) document.getElementById(inputId).value = val;
+            }
+        })();
+
+        // --- Toast ---
+        function toast(msg, type = 'success') {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = 'toast ' + type + ' show';
+            setTimeout(() => el.classList.remove('show'), 3500);
+        }
+
+        // --- Auth ---
+        async function checkAuth() {
+            try {
+                const res = await fetch(API + '/auth/status');
+                const json = await res.json();
+                const dot = document.getElementById('authDot');
+                const text = document.getElementById('authText');
+                const actions = document.getElementById('authActions');
+
+                if (json.data?.connected) {
+                    dot.classList.add('connected');
+                    text.textContent = 'Connected (Customer: ' + json.data.customer_id + ')';
+                    actions.innerHTML = '<button class="danger" onclick="disconnectGoogle()">Disconnect</button>';
+                } else {
+                    dot.classList.remove('connected');
+                    text.textContent = 'Not connected';
+                    actions.innerHTML = '<button onclick="connectGoogle()">Connect Google Ads</button>';
+                }
+            } catch { document.getElementById('authText').textContent = 'Unable to check status'; }
+        }
+
+        function connectGoogle() { window.location.href = API + '/auth/google'; }
+
+        async function disconnectGoogle() {
+            await fetch(API + '/auth/google', { method: 'DELETE' });
+            toast('Disconnected');
+            checkAuth();
+        }
+
+        // --- Lead Forms ---
+        async function submitWebsiteLead(e) {
+            e.preventDefault();
+            const form = e.target;
+            const data = {
+                name: form.name.value, email: form.email.value, phone: form.phone.value,
+                gclid: form.gclid.value, utm_source: form.utm_source.value, utm_campaign: form.utm_campaign.value,
+            };
+            try {
+                const res = await fetch(API + '/webhooks/website-lead', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+                });
+                const json = await res.json();
+                if (json.success) { toast('Website lead created!'); form.reset(); } else { toast(json.message, 'error'); }
+            } catch { toast('Request failed', 'error'); }
+        }
+
+        async function submitGoogleLead(e) {
+            e.preventDefault();
+            const form = e.target;
+            const data = {
+                lead_id: form.lead_id.value, campaign_id: form.campaign_id.value,
+                created_time: new Date().toISOString(),
+                user_column_data: [
+                    { column_name: 'FULL_NAME', string_value: form.full_name.value },
+                    { column_name: 'EMAIL', string_value: form.email.value },
+                    { column_name: 'PHONE_NUMBER', string_value: form.phone.value },
+                ],
+            };
+            try {
+                const res = await fetch(API + '/webhooks/google-lead', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+                });
+                const json = await res.json();
+                if (json.success) { toast('Google lead form contact created!'); form.reset(); } else { toast(json.message, 'error'); }
+            } catch { toast('Request failed', 'error'); }
+        }
+
+        // --- Conversion Actions ---
+        async function loadConversionActions() {
+            try {
+                const res = await fetch(API + '/conversion-actions');
+                const json = await res.json();
+                conversionActions = json.data || [];
+                const container = document.getElementById('conversionActionsContainer');
+
+                // Update the select dropdown for event mappings
+                const select = document.getElementById('emAction');
+                select.innerHTML = conversionActions.map(a =>
+                    `<option value="${a.id}">${a.name}</option>`
+                ).join('') || '<option value="">No actions available</option>';
+
+                if (conversionActions.length === 0) {
+                    container.innerHTML = '<div class="empty-state">No conversion actions registered yet.</div>';
+                    return;
+                }
+
+                let html = '<table><thead><tr><th>ID</th><th>Name</th><th>Resource Name</th><th></th></tr></thead><tbody>';
+                for (const a of conversionActions) {
+                    html += `<tr>
+                        <td>${a.id}</td>
+                        <td><strong>${a.name}</strong></td>
+                        <td><code style="font-size:0.8rem;">${a.resource_name}</code></td>
+                        <td><button class="danger small" onclick="deleteConversionAction(${a.id})">Delete</button></td>
+                    </tr>`;
+                }
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch { }
+        }
+
+        async function createConversionAction() {
+            const name = document.getElementById('caName').value.trim();
+            const resource = document.getElementById('caResource').value.trim();
+            if (!name || !resource) { toast('Name and resource name are required', 'error'); return; }
+
+            try {
+                const res = await fetch(API + '/conversion-actions', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, resource_name: resource }),
+                });
+                const json = await res.json();
+                if (json.success) {
+                    toast('Conversion action added!');
+                    document.getElementById('caName').value = '';
+                    document.getElementById('caResource').value = '';
+                    loadConversionActions();
+                } else { toast(json.message, 'error'); }
+            } catch { toast('Failed to create', 'error'); }
+        }
+
+        async function deleteConversionAction(id) {
+            if (!confirm('Delete this conversion action?')) return;
+            await fetch(API + `/conversion-actions/${id}`, { method: 'DELETE' });
+            toast('Deleted');
+            loadConversionActions();
+        }
+
+        // --- Event Mappings ---
+        async function loadEventMappings() {
+            try {
+                const res = await fetch(API + '/event-mappings');
+                const json = await res.json();
+                const mappings = json.data || [];
+                const container = document.getElementById('eventMappingsContainer');
+
+                if (mappings.length === 0) {
+                    container.innerHTML = '<div class="empty-state">No event mappings configured. Add one above to auto-trigger conversions on stage changes.</div>';
+                    return;
+                }
+
+                let html = '<table><thead><tr><th>Stage</th><th>Conversion Action</th><th>Value</th><th>Currency</th><th>Status</th><th></th></tr></thead><tbody>';
+                for (const m of mappings) {
+                    html += `<tr>
+                        <td><span class="status-badge badge-${m.trigger_stage}">${m.trigger_stage}</span></td>
+                        <td><strong>${m.conversion_action_name || '—'}</strong><br><code style="font-size:0.75rem;color:#888;">${m.resource_name || ''}</code></td>
+                        <td>${m.default_value || 0}</td>
+                        <td>${m.currency}</td>
+                        <td>${m.enabled ? '<span class="status-badge badge-closed_won">Active</span>' : '<span class="status-badge badge-new">Disabled</span>'}</td>
+                        <td><button class="danger small" onclick="deleteEventMapping(${m.id})">Delete</button></td>
+                    </tr>`;
+                }
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch { }
+        }
+
+        async function createEventMapping() {
+            const stage = document.getElementById('emStage').value;
+            const actionId = parseInt(document.getElementById('emAction').value);
+            const value = parseFloat(document.getElementById('emValue').value) || 0;
+            const currency = document.getElementById('emCurrency').value.trim() || 'USD';
+
+            if (!stage || !actionId) { toast('Stage and conversion action are required', 'error'); return; }
+
+            try {
+                const res = await fetch(API + '/event-mappings', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ trigger_stage: stage, conversion_action_id: actionId, default_value: value, currency }),
+                });
+                const json = await res.json();
+                if (json.success) { toast('Event mapping created!'); loadEventMappings(); }
+                else { toast(json.message, 'error'); }
+            } catch { toast('Failed to create mapping', 'error'); }
+        }
+
+        async function deleteEventMapping(id) {
+            if (!confirm('Delete this event mapping?')) return;
+            await fetch(API + `/event-mappings/${id}`, { method: 'DELETE' });
+            toast('Deleted');
+            loadEventMappings();
+        }
+
+        // --- Contacts ---
+        async function loadContacts() {
+            try {
+                const res = await fetch(API + '/contacts');
+                const json = await res.json();
+                const container = document.getElementById('contactsContainer');
+
+                if (!json.data || json.data.length === 0) {
+                    container.innerHTML = '<div class="empty-state">No contacts yet. Submit a lead from the Lead Capture tab.</div>';
+                    return;
+                }
+
+                let html = `<table>
+                    <thead><tr>
+                        <th>ID</th><th>Name</th><th>Email</th><th>Source</th>
+                        <th>Identifiers</th><th>Stage</th><th>Conversion</th><th>Actions</th>
+                    </tr></thead><tbody>`;
+
+                for (const c of json.data) {
+                    const sourceBadge = c.lead_source === 'website'
+                        ? '<span class="status-badge badge-website">Website</span>'
+                        : '<span class="status-badge badge-google_lead_form">Lead Form</span>';
+
+                    const stageBadge = `<span class="status-badge badge-${c.deal_stage}">${c.deal_stage}</span>`;
+
+                    const convStatus = c.conversion_uploaded
+                        ? '<span class="status-badge badge-closed_won">Uploaded</span>'
+                        : '—';
+
+                    // Show which identifiers are available
+                    let idTags = '';
+                    if (c.gclid) idTags += '<span class="method-tag method-gclid">GCLID</span> ';
+                    if (c.email) idTags += '<span class="method-tag method-enhanced">Email</span> ';
+                    if (c.phone) idTags += '<span class="method-tag method-both">Phone</span> ';
+                    if (!idTags) idTags = '<span style="color:#999;">None</span>';
+
+                    const canUpload = !c.conversion_uploaded && (c.gclid || c.email || c.phone);
+
+                    html += `<tr>
+                        <td>${c.id}</td>
+                        <td>${c.name || '—'}</td>
+                        <td>${c.email || '—'}</td>
+                        <td>${sourceBadge}</td>
+                        <td>${idTags}</td>
+                        <td>${stageBadge}</td>
+                        <td>${convStatus}</td>
+                        <td class="actions">
+                            <select onchange="updateStage(${c.id}, this.value)" style="margin:0;width:auto;padding:4px 8px;font-size:0.8rem;">
+                                <option value="">Move to...</option>
+                                <option value="new">New</option>
+                                <option value="qualified">Qualified</option>
+                                <option value="opportunity">Opportunity</option>
+                                <option value="closed_won">Closed Won</option>
+                            </select>
+                            ${canUpload ? `<button onclick="uploadConversion(${c.id})" class="success small">Upload</button>` : ''}
+                        </td>
+                    </tr>`;
+                }
+
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch {
+                document.getElementById('contactsContainer').innerHTML = '<div class="empty-state">Failed to load contacts.</div>';
+            }
+        }
+
+        async function updateStage(id, stage) {
+            if (!stage) return;
+            try {
+                const res = await fetch(API + `/contacts/${id}/stage`, {
+                    method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ deal_stage: stage }),
+                });
+                const json = await res.json();
+                if (json.success) {
+                    let msg = `Stage updated to ${stage}`;
+                    if (json.data?.conversion_triggered) {
+                        msg += ` — Conversion auto-uploaded (${json.data.conversion_action})!`;
+                    }
+                    toast(msg);
+                    loadContacts();
+                } else { toast(json.message, 'error'); }
+            } catch { toast('Failed to update stage', 'error'); }
+        }
+
+        async function uploadConversion(contactId) {
+            // Fetch available conversion actions to let user pick
+            let actions = conversionActions;
+            if (actions.length === 0) {
+                try {
+                    const res = await fetch(API + '/conversion-actions');
+                    const json = await res.json();
+                    actions = json.data || [];
+                } catch {}
+            }
+
+            let resourceName;
+            if (actions.length > 0) {
+                const options = actions.map((a, i) => `${i + 1}. ${a.name}`).join('\n');
+                const choice = prompt(`Select conversion action:\n${options}\n\nEnter number:`, '1');
+                if (!choice) return;
+                const idx = parseInt(choice) - 1;
+                if (idx < 0 || idx >= actions.length) { toast('Invalid choice', 'error'); return; }
+                resourceName = actions[idx].resource_name;
+            } else {
+                resourceName = prompt('Conversion action resource name:', 'customers/123/conversionActions/456');
+                if (!resourceName) return;
+            }
+
+            const value = prompt('Conversion value (optional):', '0');
+
+            try {
+                const res = await fetch(API + '/conversions/upload', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contact_id: contactId,
+                        conversion_action: resourceName,
+                        conversion_value: parseFloat(value) || 0,
+                        currency: 'USD',
+                    }),
+                });
+                const json = await res.json();
+                if (json.success) {
+                    let msg = 'Conversion uploaded!';
+                    if (json.data?.method) msg += ` (via ${json.data.method})`;
+                    toast(msg);
+                    loadContacts();
+                } else { toast(json.message, 'error'); }
+            } catch { toast('Failed to upload conversion', 'error'); }
+        }
+
+        // --- Init ---
+        checkAuth();
+        loadContacts();
+
+        if (new URLSearchParams(window.location.search).get('auth') === 'success') {
+            toast('Google Ads connected successfully!');
+            history.replaceState(null, '', '/');
+        }
+    </script>
+</body>
+</html>

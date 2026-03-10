@@ -1,0 +1,125 @@
+Google Ads Integration – PRD
+1. What is Google Ads
+Google Ads is an online advertising platform that allows businesses to display ads across:
+Google Search
+Google Display Network
+YouTube
+Partner websites
+Advertisers create campaigns and bid on keywords or audiences so their ads appear when users search for relevant topics.
+When a user clicks an ad, they are typically redirected to the advertiser’s website where they may perform actions such as submitting a contact form or requesting a demo.
+Marketers typically use Google Ads for:
+Generating leads
+Acquiring customers
+Optimizing marketing and advertising budgets
+Example user flow
+
+User searches "Aurasell software"
+↓
+Google displays an ad
+↓
+User clicks the ad
+↓
+User lands on the website
+↓
+User fills demo/contact form
+
+
+2. Need for Integration
+Many businesses generate leads online but close sales offline or in another system (Aurasell).
+Google Ads can track ad clicks and form submissions, but it cannot track the full sales lifecycle, such as opportunities and closed deals.
+As a result, Google Ads only sees:
+Ad click → Form submission
+It does not see whether the lead became a paying customer.
+Integrating Google Ads with a Aurasell allows marketers to:
+Measure real return on advertising spend (ROI)
+Optimize bids toward high-quality leads
+Identify profitable campaigns and keywords
+
+3. Integration Requirements
+3.1 Google Ads Account Authentication
+The system must allow users to connect their Google Ads account to Aurasell.
+Requirement
+Authenticate and authorize a Google Ads account so Aurasell can interact with Google Ads APIs.
+
+3.2 #1 Website Lead → Aurasell (Form Submission)
+Description
+A user clicks a Google Ad and lands on the company website. The user submits a form on the website. The website sends the lead information to the Aurasell.
+Google Ads automatically adds a GCLID (Google Click ID) and optionally UTM parameters to the landing page URL.
+The website must capture these parameters and include them in the form submission.
+Flow
+User clicks Google Ad
+
+
+→ Landing page URL contains gclid + utm parameters
+→ User submits website form
+→ Website sends form payload to Aurasell webhook
+→ Aurasell creates or updates contact
+
+Data Received by Aurasell
+name
+email
+phone
+gclid
+utm_source
+utm_medium
+utm_campaign
+utm_term
+utm_content
+
+3.3 #2 Google Lead Form Ads → Aurasell (Webhook)
+Description
+Google Ads allows advertisers to create Lead Form Ads, where users submit a form directly inside the ad.
+When a user submits the form, Google sends the lead information to a configured webhook endpoint.
+Flow
+User clicks ad
+→ Google-hosted lead form appears
+→ User submits form
+→ Google sends lead data to Aurasell webhook
+→ Aurasell creates or updates contact
+Data Received from Google
+Typical payload fields:
+lead_id
+campaign_id
+adgroup_id
+created_time
+name
+email
+phone
+
+3.4 #3 Send Offline Conversion Data to Google Ads
+Description
+When a lead progresses through the sales pipeline and reaches an important stage (for example, when a deal is closed), Aurasell sends a conversion event to Google Ads.
+This allows Google Ads to attribute the sale to the original ad click.
+Flow
+Aurasell contact has stored gclid
+
+
+→ Deal progresses in Aurasell
+→ Configured trigger fires
+→ Aurasell sends conversion to Google Ads API
+
+
+User Configuration
+Users can configure which Aurasell event triggers conversion uploads.
+Examples:
+Deal created
+Deal moved to stage
+Deal closed won
+
+Data Sent to Google Ads
+Aurasell sends conversion data via the Google Ads Offline Conversion API.
+Required fields
+gclid
+conversion_action
+conversion_time
+Optional fields
+conversion_value
+currency
+Example Payload
+gclid: ABC123
+conversion_action: Deal Closed
+conversion_time: 2026-03-08T12:30:00Z
+value: 10000
+currency: USD
+
+
