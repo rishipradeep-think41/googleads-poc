@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"strings"
@@ -72,11 +73,18 @@ func (h *WebhookHandler) WebsiteLead(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// GoogleLeadVerify handles the HEAD/GET verification ping Google sends when you
+// first configure a webhook URL in the Lead Form asset settings.
+func (h *WebhookHandler) GoogleLeadVerify(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusOK)
+}
+
 // GoogleLead handles webhook events from Google Lead Form Ads.
 // Google sends lead data in a specific format with user_column_data.
 func (h *WebhookHandler) GoogleLead(w http.ResponseWriter, r *http.Request) {
 	var req models.GoogleLeadRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		log.Printf("GoogleLead: failed to parse body: %v", err)
 		writeJSON(w, http.StatusBadRequest, models.APIResponse{
 			Success: false,
 			Message: "invalid request body",
@@ -98,10 +106,11 @@ func (h *WebhookHandler) GoogleLead(w http.ResponseWriter, r *http.Request) {
 		Name:       name,
 		Email:      email,
 		Phone:      phone,
+		GCLID:      req.GCLID,
 		LeadSource: "google_lead_form",
 		LeadID:     req.LeadID,
-		CampaignID: req.CampaignID,
-		AdGroupID:  req.AdGroupID,
+		CampaignID: fmt.Sprintf("%d", req.CampaignID),
+		AdGroupID:  fmt.Sprintf("%d", req.AdGroupID),
 		DealStage:  "new",
 	}
 
@@ -118,7 +127,7 @@ func (h *WebhookHandler) GoogleLead(w http.ResponseWriter, r *http.Request) {
 	contact.ID = id
 	log.Printf("Google lead form contact created: id=%d lead_id=%s email=%s", id, req.LeadID, email)
 
-	writeJSON(w, http.StatusCreated, models.APIResponse{
+	writeJSON(w, http.StatusOK, models.APIResponse{
 		Success: true,
 		Message: "contact created from Google lead form",
 		Data:    contact,
@@ -127,7 +136,14 @@ func (h *WebhookHandler) GoogleLead(w http.ResponseWriter, r *http.Request) {
 
 func parseGoogleLeadColumns(columns []models.GoogleLeadColumn) (name, email, phone string) {
 	for _, col := range columns {
-		switch strings.ToUpper(col.ColumnName) {
+		// Google puts the machine key in column_id (e.g. "FULL_NAME", "EMAIL").
+		// column_name is the human-readable label set in the Lead Form asset.
+		id := strings.ToUpper(col.ColumnID)
+		if id == "" {
+			// Fallback: some older payloads only send column_name
+			id = strings.ToUpper(strings.ReplaceAll(col.ColumnName, " ", "_"))
+		}
+		switch id {
 		case "FULL_NAME":
 			name = col.StringValue
 		case "EMAIL":

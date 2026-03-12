@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aurasell — Demo Landing Page (Ad Tracking POC)</title>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue: #1a73e8;
+      --blue-dark: #1557b0;
+      --green: #0d904f;
+      --red: #d93025;
+      --gray-50: #f8f9fa;
+      --gray-100: #f1f3f4;
+      --gray-200: #e8eaed;
+      --gray-500: #9aa0a6;
+      --gray-700: #5f6368;
+      --gray-900: #202124;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--gray-900);
+      background: #fff;
+      line-height: 1.6;
+    }
+
+    /* ── Nav ─────────────────────────────────────────────── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 48px;
+      border-bottom: 1px solid var(--gray-200);
+      background: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo { font-size: 1.25rem; font-weight: 700; color: var(--blue); letter-spacing: -0.5px; }
+    .logo span { color: var(--gray-900); }
+    .nav-links { display: flex; gap: 32px; }
+    .nav-links a { text-decoration: none; color: var(--gray-700); font-size: 0.9rem; }
+    .nav-links a:hover { color: var(--blue); }
+    .nav-cta {
+      background: var(--blue); color: #fff; border: none;
+      padding: 9px 20px; border-radius: 6px; font-size: 0.875rem;
+      font-weight: 500; cursor: pointer; text-decoration: none;
+    }
+    .nav-cta:hover { background: var(--blue-dark); }
+
+    /* ── Hero ────────────────────────────────────────────── */
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 64px;
+      align-items: center;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 80px 48px 64px;
+    }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding: 48px 24px; gap: 40px; }
+      nav { padding: 16px 24px; }
+      .nav-links { display: none; }
+    }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #e8f0fe; color: var(--blue);
+      padding: 4px 12px; border-radius: 20px;
+      font-size: 0.8rem; font-weight: 600; margin-bottom: 20px;
+    }
+    .hero-badge::before { content: '●'; font-size: 0.6rem; }
+
+    .hero-title {
+      font-size: 3rem; font-weight: 700; line-height: 1.15;
+      letter-spacing: -1px; margin-bottom: 20px;
+      color: var(--gray-900);
+    }
+    .hero-title .accent { color: var(--blue); }
+
+    .hero-subtitle {
+      font-size: 1.1rem; color: var(--gray-700); margin-bottom: 32px;
+      line-height: 1.7; max-width: 480px;
+    }
+
+    .social-proof {
+      display: flex; align-items: center; gap: 12px; margin-top: 32px;
+    }
+    .avatars { display: flex; }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 2px solid #fff; margin-left: -8px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; font-weight: 600; color: #fff;
+    }
+    .avatar:first-child { margin-left: 0; }
+    .avatar.a2 { background: linear-gradient(135deg, #f093fb, #f5576c); }
+    .avatar.a3 { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+    .avatar.a4 { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+    .proof-text { font-size: 0.85rem; color: var(--gray-700); }
+    .proof-text strong { color: var(--gray-900); }
+
+    /* ── Lead Form Card ──────────────────────────────────── */
+    .form-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 36px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04);
+      border: 1px solid var(--gray-200);
+    }
+    .form-card h2 { font-size: 1.2rem; font-weight: 600; margin-bottom: 4px; }
+    .form-card p { font-size: 0.875rem; color: var(--gray-700); margin-bottom: 24px; }
+
+    .form-row { margin-bottom: 16px; }
+    .form-row label {
+      display: block; font-size: 0.8rem; font-weight: 500;
+      color: var(--gray-700); margin-bottom: 6px;
+    }
+    .form-row input {
+      width: 100%; padding: 11px 14px;
+      border: 1px solid var(--gray-200); border-radius: 8px;
+      font-size: 0.9rem; transition: border-color 0.2s, box-shadow 0.2s;
+      background: var(--gray-50);
+    }
+    .form-row input:focus {
+      outline: none; border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(26,115,232,0.12);
+      background: #fff;
+    }
+
+    .submit-btn {
+      width: 100%; padding: 13px;
+      background: var(--blue); color: #fff;
+      border: none; border-radius: 8px;
+      font-size: 0.95rem; font-weight: 600;
+      cursor: pointer; transition: background 0.2s, transform 0.1s;
+      margin-top: 4px;
+    }
+    .submit-btn:hover { background: var(--blue-dark); }
+    .submit-btn:active { transform: scale(0.99); }
+    .submit-btn:disabled { background: var(--gray-500); cursor: not-allowed; }
+
+    .form-privacy {
+      text-align: center; font-size: 0.75rem;
+      color: var(--gray-500); margin-top: 12px;
+    }
+
+    /* Success state */
+    .form-success {
+      display: none; text-align: center; padding: 16px 0;
+    }
+    .form-success .checkmark {
+      font-size: 3rem; margin-bottom: 12px;
+    }
+    .form-success h3 { font-size: 1.1rem; margin-bottom: 8px; }
+    .form-success p { font-size: 0.875rem; color: var(--gray-700); }
+
+    /* ── Tracking Signal Banner ───────────────────────────── */
+    .tracking-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #e6f4ea;
+      border: 1px solid #a8d5b5;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 0.8rem;
+      color: #137333;
+    }
+    .tracking-banner.visible { display: flex; }
+    .tracking-banner strong { font-weight: 600; }
+
+    /* ── Features ─────────────────────────────────────────── */
+    .features {
+      background: var(--gray-50);
+      padding: 80px 48px;
+    }
+    .features-inner { max-width: 1200px; margin: 0 auto; }
+    .features h2 {
+      text-align: center; font-size: 2rem; font-weight: 700;
+      margin-bottom: 12px; letter-spacing: -0.5px;
+    }
+    .features-subtitle {
+      text-align: center; color: var(--gray-700);
+      margin-bottom: 48px; font-size: 1rem;
+    }
+    .features-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    @media (max-width: 768px) { .features-grid { grid-template-columns: 1fr; } .features { padding: 48px 24px; } }
+    .feature-card {
+      background: #fff; border-radius: 12px; padding: 28px;
+      border: 1px solid var(--gray-200);
+    }
+    .feature-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; margin-bottom: 16px;
+    }
+    .feature-card h3 { font-size: 1rem; font-weight: 600; margin-bottom: 8px; }
+    .feature-card p { font-size: 0.875rem; color: var(--gray-700); line-height: 1.6; }
+
+    /* ── Debug Panel ──────────────────────────────────────── */
+    .debug-panel {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #1e1e2e;
+      color: #cdd6f4;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.78rem;
+      z-index: 1000;
+      border-top: 2px solid #313244;
+      transition: transform 0.3s ease;
+    }
+    .debug-panel.collapsed { transform: translateY(calc(100% - 42px)); }
+
+    .debug-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 20px; cursor: pointer;
+      border-bottom: 1px solid #313244;
+      user-select: none;
+    }
+    .debug-header-left { display: flex; align-items: center; gap: 10px; }
+    .debug-dot { width: 8px; height: 8px; border-radius: 50%; background: #a6e3a1; }
+    .debug-dot.orange { background: #fab387; }
+    .debug-title { font-weight: 600; color: #cba6f7; font-size: 0.82rem; }
+    .debug-subtitle { color: #6c7086; font-size: 0.75rem; }
+    .debug-toggle { color: #6c7086; font-size: 0.75rem; background: none; border: 1px solid #313244; padding: 3px 10px; border-radius: 4px; cursor: pointer; color: #cdd6f4; }
+    .debug-toggle:hover { background: #313244; }
+
+    .debug-body { padding: 16px 20px 20px; display: flex; gap: 24px; flex-wrap: wrap; }
+
+    .debug-section { flex: 1; min-width: 200px; }
+    .debug-section-title {
+      font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px;
+      color: #6c7086; margin-bottom: 10px; padding-bottom: 6px;
+      border-bottom: 1px solid #313244;
+    }
+
+    .cookie-item {
+      display: flex; gap: 8px; margin-bottom: 6px; align-items: flex-start;
+    }
+    .cookie-key { color: #89b4fa; min-width: 140px; flex-shrink: 0; }
+    .cookie-val { color: #a6e3a1; word-break: break-all; }
+    .cookie-val.empty { color: #585b70; font-style: italic; }
+
+    .debug-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .debug-btn {
+      padding: 5px 12px; border-radius: 4px; border: none;
+      font-size: 0.75rem; font-family: inherit; cursor: pointer; font-weight: 500;
+    }
+    .debug-btn.primary { background: #89b4fa; color: #1e1e2e; }
+    .debug-btn.secondary { background: #313244; color: #cdd6f4; }
+    .debug-btn.danger { background: #f38ba8; color: #1e1e2e; }
+    .debug-btn:hover { opacity: 0.85; }
+
+    .sim-input-row {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;
+    }
+    .sim-input {
+      flex: 1; min-width: 140px; padding: 5px 8px;
+      background: #313244; border: 1px solid #45475a;
+      border-radius: 4px; color: #cdd6f4; font-family: inherit; font-size: 0.75rem;
+    }
+    .sim-input:focus { outline: none; border-color: #89b4fa; }
+
+    .debug-log {
+      max-height: 80px; overflow-y: auto;
+      background: #11111b; border-radius: 6px; padding: 8px 10px;
+      margin-top: 6px;
+    }
+    .log-entry { margin-bottom: 4px; display: flex; gap: 8px; }
+    .log-time { color: #6c7086; flex-shrink: 0; }
+    .log-msg { color: #cdd6f4; }
+    .log-msg.success { color: #a6e3a1; }
+    .log-msg.error { color: #f38ba8; }
+    .log-msg.info { color: #89dceb; }
+  </style>
+</head>
+<body>
+
+  <!-- ── Navigation ──────────────────────────────────────────────────── -->
+  <nav>
+    <div class="logo">Aura<span>sell</span></div>
+    <div class="nav-links">
+      <a href="#">Product</a>
+      <a href="#">Pricing</a>
+      <a href="#">Customers</a>
+      <a href="#">Blog</a>
+    </div>
+    <a href="#form" class="nav-cta">Get a Demo</a>
+  </nav>
+
+  <!-- ── Hero ────────────────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="hero-badge">Now with Google Ads Attribution</div>
+      <h1 class="hero-title">
+        Turn ad clicks into<br>
+        <span class="accent">closed revenue</span>
+      </h1>
+      <p class="hero-subtitle">
+        Aurasell connects your Google Ads spend directly to CRM deal outcomes.
+        See exactly which campaigns, ad groups, and keywords generate real revenue —
+        not just clicks.
+      </p>
+
+      <div class="social-proof">
+        <div class="avatars">
+          <div class="avatar">JS</div>
+          <div class="avatar a2">MK</div>
+          <div class="avatar a3">RP</div>
+          <div class="avatar a4">TL</div>
+        </div>
+        <p class="proof-text">Joined by <strong>200+ revenue teams</strong> this quarter</p>
+      </div>
+    </div>
+
+    <!-- Lead Capture Form -->
+    <div class="form-card" id="form">
+      <!-- Shown when a GCLID cookie is active -->
+      <div class="tracking-banner" id="trackingBanner">
+        <span>📡</span>
+        <span>Ad attribution active — <strong id="bannerGclid"></strong></span>
+      </div>
+
+      <div id="formWrapper">
+        <h2>See it in action</h2>
+        <p>Book a 20-min demo and we'll show you your ROAS in real-time.</p>
+
+        <form data-au-track id="leadForm">
+          <div class="form-row">
+            <label for="name">Full Name</label>
+            <input type="text" id="name" name="name" placeholder="Alex Johnson" required>
+          </div>
+          <div class="form-row">
+            <label for="email">Work Email</label>
+            <input type="email" id="email" name="email" placeholder="alex@company.com" required>
+          </div>
+          <div class="form-row">
+            <label for="phone">Phone <span style="color:var(--gray-500);font-weight:400">(optional)</span></label>
+            <input type="tel" id="phone" name="phone" placeholder="+1 555 000 0000">
+          </div>
+          <button type="submit" class="submit-btn" id="submitBtn">Book My Demo →</button>
+        </form>
+        <p class="form-privacy">No spam. Unsubscribe any time.</p>
+      </div>
+
+      <div class="form-success" id="formSuccess">
+        <div class="checkmark">✅</div>
+        <h3>You're booked!</h3>
+        <p>We've captured your lead and sent the attribution data to the backend. Check the Contacts tab in the <a href="/" style="color:var(--blue)">POC Dashboard</a> to see your entry.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Features ──────────────────────────────────────────────────── -->
+  <section class="features">
+    <div class="features-inner">
+      <h2>Close the attribution loop</h2>
+      <p class="features-subtitle">From first ad click to closed-won — every touchpoint tracked.</p>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon" style="background:#e8f0fe">🍪</div>
+          <h3>First-party cookie tracking</h3>
+          <p>GCLID and UTM parameters are captured on landing and stored in a 90-day first-party cookie — surviving page refreshes, navigations, and session gaps.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon" style="background:#e6f4ea">⚡</div>
+          <h3>Automatic conversion upload</h3>
+          <p>When a deal moves to a mapped CRM stage, an offline conversion is automatically uploaded to Google Ads with the stored GCLID.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon" style="background:#fce8e6">📊</div>
+          <h3>True ROAS measurement</h3>
+          <p>See revenue attributed to campaigns and keywords inside Google Ads. Bid toward actual revenue, not just form fills.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Developer Debug Panel ─────────────────────────────────────── -->
+  <div class="debug-panel collapsed" id="debugPanel">
+    <div class="debug-header" id="debugToggle">
+      <div class="debug-header-left">
+        <div class="debug-dot" id="debugDot"></div>
+        <span class="debug-title">AurasellTracker</span>
+        <span class="debug-subtitle" id="debugSubtitle">Click to expand</span>
+      </div>
+      <button class="debug-toggle" id="debugToggleBtn">▲ Expand</button>
+    </div>
+
+    <div class="debug-body">
+      <!-- Cookie State -->
+      <div class="debug-section">
+        <div class="debug-section-title">Cookie State</div>
+        <div id="cookieState"></div>
+      </div>
+
+      <!-- Simulate Ad Click -->
+      <div class="debug-section">
+        <div class="debug-section-title">Simulate Ad Click</div>
+        <div class="sim-input-row">
+          <input class="sim-input" id="simGclid" placeholder="gclid (auto-generated)">
+          <input class="sim-input" id="simSource" placeholder="utm_source" value="google">
+          <input class="sim-input" id="simMedium" placeholder="utm_medium" value="cpc">
+          <input class="sim-input" id="simCampaign" placeholder="utm_campaign" value="brand_search">
+        </div>
+        <div class="debug-actions">
+          <button class="debug-btn primary" id="btnSimulate">Simulate Click</button>
+          <button class="debug-btn secondary" id="btnRefresh">Refresh State</button>
+          <button class="debug-btn danger" id="btnClear">Clear Cookies</button>
+        </div>
+      </div>
+
+      <!-- Event Log -->
+      <div class="debug-section">
+        <div class="debug-section-title">Event Log</div>
+        <div class="debug-log" id="debugLog"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ─── Cookie helpers (inlined — no external tracker.js dependency) ──────────
+
+    var COOKIE_PREFIX = '_au_';
+    var COOKIE_DAYS   = 90;
+    var TRACKED_PARAMS = ['gclid', 'gbraid', 'wbraid',
+                          'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+
+    function setCookie(name, value) {
+      var expires = new Date(Date.now() + COOKIE_DAYS * 86400000).toUTCString();
+      document.cookie = COOKIE_PREFIX + name + '=' + encodeURIComponent(value) +
+        '; expires=' + expires + '; path=/; SameSite=Lax';
+    }
+
+    function getCookie(name) {
+      var key = COOKIE_PREFIX + name + '=';
+      var parts = document.cookie.split(';');
+      for (var i = 0; i < parts.length; i++) {
+        var c = parts[i].trim();
+        if (c.indexOf(key) === 0) return decodeURIComponent(c.substring(key.length));
+      }
+      return null;
+    }
+
+    function clearAllCookies() {
+      TRACKED_PARAMS.forEach(function (p) {
+        document.cookie = COOKIE_PREFIX + p + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+      });
+      ['landing_page', 'first_touch_at', 'last_touch_at'].forEach(function (p) {
+        document.cookie = COOKIE_PREFIX + p + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+      });
+    }
+
+    function captureFromURL() {
+      var params = new URLSearchParams(window.location.search);
+      var captured = {};
+      TRACKED_PARAMS.forEach(function (p) {
+        var v = params.get(p);
+        if (v) { setCookie(p, v); captured[p] = v; }
+      });
+      if (!getCookie('landing_page'))  setCookie('landing_page',  window.location.href);
+      if (!getCookie('first_touch_at')) setCookie('first_touch_at', new Date().toISOString());
+      if (captured.gclid || captured.utm_source) setCookie('last_touch_at', new Date().toISOString());
+      return captured;
+    }
+
+    function getTrackedData() {
+      var data = {};
+      TRACKED_PARAMS.forEach(function (p) {
+        var v = getCookie(p); if (v) data[p] = v;
+      });
+      var lp = getCookie('landing_page'),   ft = getCookie('first_touch_at'), lt = getCookie('last_touch_at');
+      if (lp) data.landing_page   = lp;
+      if (ft) data.first_touch_at = ft;
+      if (lt) data.last_touch_at  = lt;
+      return data;
+    }
+
+    // Capture any params present on this page load
+    captureFromURL();
+
+    // ─── Debug Panel ───────────────────────────────────────────────────────────
+
+    var panel      = document.getElementById('debugPanel');
+    var toggleBtn  = document.getElementById('debugToggleBtn');
+    var debugDot   = document.getElementById('debugDot');
+    var debugSubtitle = document.getElementById('debugSubtitle');
+    var collapsed  = true;
+
+    document.getElementById('debugToggle').addEventListener('click', function () {
+      collapsed = !collapsed;
+      panel.classList.toggle('collapsed', collapsed);
+      toggleBtn.textContent = collapsed ? '▲ Expand' : '▼ Collapse';
+    });
+
+    function log(msg, type) {
+      var logEl = document.getElementById('debugLog');
+      var entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = '<span class="log-time">' + new Date().toLocaleTimeString() + '</span>' +
+        '<span class="log-msg ' + (type || '') + '">' + escapeHtml(msg) + '</span>';
+      logEl.insertBefore(entry, logEl.firstChild);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderCookieState() {
+      var data = getTrackedData();
+      var keys = TRACKED_PARAMS.concat(['landing_page', 'first_touch_at', 'last_touch_at']);
+      var container = document.getElementById('cookieState');
+      container.innerHTML = '';
+      var hasAny = false;
+      keys.forEach(function (key) {
+        var val = data[key] || null;
+        if (val) hasAny = true;
+        var row = document.createElement('div');
+        row.className = 'cookie-item';
+        var truncated = val && val.length > 40 ? val.substring(0, 40) + '…' : val;
+        row.innerHTML = '<span class="cookie-key">_au_' + key + '</span>' +
+          '<span class="cookie-val ' + (val ? '' : 'empty') + '">' + escapeHtml(truncated || '(not set)') + '</span>';
+        container.appendChild(row);
+      });
+
+      if (data.gclid) {
+        debugDot.className = 'debug-dot';
+        debugSubtitle.textContent = 'GCLID: ' + data.gclid.substring(0, 20) + '…';
+        document.getElementById('trackingBanner').classList.add('visible');
+        document.getElementById('bannerGclid').textContent = 'GCLID: ' + data.gclid.substring(0, 16) + '…';
+      } else if (hasAny) {
+        debugDot.className = 'debug-dot orange';
+        debugSubtitle.textContent = 'Tracking active (no GCLID)';
+      } else {
+        debugDot.className = 'debug-dot orange';
+        debugSubtitle.textContent = 'No tracking data — simulate a click below';
+      }
+    }
+
+    // ─── Simulate Ad Click ─────────────────────────────────────────────────────
+
+    document.getElementById('btnSimulate').addEventListener('click', function () {
+      var gclid    = document.getElementById('simGclid').value ||
+        'EAIaIQobChMI' + Math.random().toString(36).substring(2, 10).toUpperCase();
+      var source   = document.getElementById('simSource').value   || 'google';
+      var medium   = document.getElementById('simMedium').value   || 'cpc';
+      var campaign = document.getElementById('simCampaign').value || 'brand_search';
+
+      var params = new URLSearchParams(window.location.search);
+      params.set('gclid', gclid);
+      params.set('utm_source', source);
+      params.set('utm_medium', medium);
+      params.set('utm_campaign', campaign);
+      window.history.replaceState({}, '', window.location.pathname + '?' + params.toString());
+
+      var captured = captureFromURL();
+      log('Ad click simulated: gclid=' + gclid, 'success');
+      log('Captured: ' + JSON.stringify(captured), 'info');
+      renderCookieState();
+      collapsed = false;
+      panel.classList.remove('collapsed');
+      toggleBtn.textContent = '▼ Collapse';
+    });
+
+    document.getElementById('btnRefresh').addEventListener('click', function () {
+      renderCookieState();
+      log('Cookie state refreshed', 'info');
+    });
+
+    document.getElementById('btnClear').addEventListener('click', function () {
+      clearAllCookies();
+      window.history.replaceState({}, '', window.location.pathname);
+      document.getElementById('trackingBanner').classList.remove('visible');
+      log('All tracking cookies cleared', 'error');
+      renderCookieState();
+    });
+
+    // ─── Form Submit ───────────────────────────────────────────────────────────
+
+    document.getElementById('leadForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting…';
+
+      var tracked = getTrackedData();
+      var payload = {
+        name:         document.getElementById('name').value,
+        email:        document.getElementById('email').value,
+        phone:        document.getElementById('phone').value || undefined,
+        gclid:        tracked.gclid        || undefined,
+        utm_source:   tracked.utm_source   || undefined,
+        utm_medium:   tracked.utm_medium   || undefined,
+        utm_campaign: tracked.utm_campaign || undefined,
+        utm_content:  tracked.utm_content  || undefined,
+        utm_term:     tracked.utm_term     || undefined,
+      };
+
+      log('Submitting lead: ' + payload.email, 'info');
+      log('Attribution: gclid=' + (payload.gclid || 'none') + ', source=' + (payload.utm_source || 'none'), 'info');
+
+      fetch('/webhooks/website-lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.success) {
+            log('Lead created! Contact ID: ' + (data.data && data.data.id), 'success');
+            document.getElementById('formWrapper').style.display = 'none';
+            document.getElementById('formSuccess').style.display = 'block';
+          } else {
+            log('Error: ' + data.message, 'error');
+            btn.disabled = false;
+            btn.textContent = 'Book My Demo →';
+          }
+        })
+        .catch(function (err) {
+          log('Request failed: ' + err.message, 'error');
+          btn.disabled = false;
+          btn.textContent = 'Book My Demo →';
+        });
+    });
+
+    // ─── Init ──────────────────────────────────────────────────────────────────
+
+    renderCookieState();
+
+    var initialData = getTrackedData();
+    if (initialData.gclid) {
+      log('Page loaded with GCLID: ' + initialData.gclid, 'success');
+    } else if (initialData.utm_source) {
+      log('Page loaded with UTMs (no GCLID)', 'info');
+    } else {
+      log('Page loaded — no ad attribution on this visit', 'info');
+      log('Use "Simulate Ad Click" below to test the tracking flow', 'info');
+    }
+  </script>
+
+</body>
+</html>

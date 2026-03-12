@@ -41,7 +41,8 @@ func (db *DB) migrate() error {
 		access_token TEXT NOT NULL,
 		refresh_token TEXT NOT NULL,
 		token_expiry DATETIME NOT NULL,
-		customer_id TEXT NOT NULL DEFAULT ''
+		customer_id TEXT NOT NULL DEFAULT '',
+		manager_customer_id TEXT NOT NULL DEFAULT ''
 	);
 
 	CREATE TABLE IF NOT EXISTS contacts (
@@ -81,31 +82,37 @@ func (db *DB) migrate() error {
 		UNIQUE(trigger_stage)
 	);
 	`
-	_, err := db.conn.Exec(schema)
-	return err
+	if _, err := db.conn.Exec(schema); err != nil {
+		return err
+	}
+	// Add manager_customer_id column to existing databases that predate this migration.
+	// SQLite has no "ADD COLUMN IF NOT EXISTS" so we ignore the "duplicate column" error.
+	_, _ = db.conn.Exec(`ALTER TABLE google_auth ADD COLUMN manager_customer_id TEXT NOT NULL DEFAULT ''`)
+	return nil
 }
 
 // --- Google Auth ---
 
 func (db *DB) SaveAuth(auth *models.GoogleAuth) error {
 	_, err := db.conn.Exec(`
-		INSERT INTO google_auth (id, access_token, refresh_token, token_expiry, customer_id)
-		VALUES (1, ?, ?, ?, ?)
+		INSERT INTO google_auth (id, access_token, refresh_token, token_expiry, customer_id, manager_customer_id)
+		VALUES (1, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			access_token = excluded.access_token,
 			refresh_token = excluded.refresh_token,
 			token_expiry = excluded.token_expiry,
-			customer_id = excluded.customer_id
-	`, auth.AccessToken, auth.RefreshToken, auth.TokenExpiry, auth.CustomerID)
+			customer_id = excluded.customer_id,
+			manager_customer_id = excluded.manager_customer_id
+	`, auth.AccessToken, auth.RefreshToken, auth.TokenExpiry, auth.CustomerID, auth.ManagerCustomerID)
 	return err
 }
 
 func (db *DB) GetAuth() (*models.GoogleAuth, error) {
 	auth := &models.GoogleAuth{}
 	err := db.conn.QueryRow(`
-		SELECT id, access_token, refresh_token, token_expiry, customer_id
+		SELECT id, access_token, refresh_token, token_expiry, customer_id, manager_customer_id
 		FROM google_auth WHERE id = 1
-	`).Scan(&auth.ID, &auth.AccessToken, &auth.RefreshToken, &auth.TokenExpiry, &auth.CustomerID)
+	`).Scan(&auth.ID, &auth.AccessToken, &auth.RefreshToken, &auth.TokenExpiry, &auth.CustomerID, &auth.ManagerCustomerID)
 	if err != nil {
 		return nil, err
 	}

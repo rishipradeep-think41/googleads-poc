@@ -13,16 +13,20 @@ import (
 )
 
 type ConversionHandler struct {
-	db     *database.DB
-	client *googleads.Client
-	cfg    *config.Config
+	db                   *database.DB
+	client               *googleads.Client
+	cfg                  *config.Config
+	getCustomerID        func() string
+	getManagerCustomerID func() string
 }
 
-func NewConversionHandler(db *database.DB, client *googleads.Client, cfg *config.Config) *ConversionHandler {
+func NewConversionHandler(db *database.DB, client *googleads.Client, cfg *config.Config, getCustomerID func() string, getManagerCustomerID func() string) *ConversionHandler {
 	return &ConversionHandler{
-		db:     db,
-		client: client,
-		cfg:    cfg,
+		db:                   db,
+		client:               client,
+		cfg:                  cfg,
+		getCustomerID:        getCustomerID,
+		getManagerCustomerID: getManagerCustomerID,
 	}
 }
 
@@ -86,7 +90,7 @@ func (h *ConversionHandler) Upload(w http.ResponseWriter, r *http.Request) {
 		currency,
 	)
 
-	result, err := h.client.UploadClickConversion(h.cfg.GoogleAdsCustomerID, conv)
+	result, err := h.client.UploadClickConversion(h.getCustomerID(), h.getManagerCustomerID(), conv)
 	if err != nil {
 		log.Printf("Conversion upload failed for contact %d: %v", req.ContactID, err)
 		writeJSON(w, http.StatusInternalServerError, models.APIResponse{
@@ -146,7 +150,7 @@ func (h *ConversionHandler) UploadForContact(contact *models.Contact, mapping *m
 		mapping.Currency,
 	)
 
-	result, err := h.client.UploadClickConversion(h.cfg.GoogleAdsCustomerID, conv)
+	result, err := h.client.UploadClickConversion(h.getCustomerID(), h.getManagerCustomerID(), conv)
 	if err != nil {
 		return err
 	}

@@ -27,13 +27,19 @@ func main() {
 	}
 	defer db.Close()
 
-	authHandler := handlers.NewAuthHandler(db, cfg)
-	webhookHandler := handlers.NewWebhookHandler(db)
-	mappingHandler := handlers.NewMappingHandler(db)
+	// tokenFunc is a forward reference so authHandler and adsClient can reference each other
+	var tokenFunc func() (string, error)
+	adsClient := googleads.NewClient(cfg.GoogleAdsDevToken, func() (string, error) {
+		return tokenFunc()
+	})
 
-	adsClient := googleads.NewClient(cfg.GoogleAdsDevToken, authHandler.GetValidToken)
-	conversionHandler := handlers.NewConversionHandler(db, adsClient, cfg)
+	authHandler := handlers.NewAuthHandler(db, cfg, adsClient)
+	tokenFunc = authHandler.GetValidToken
+
+	webhookHandler := handlers.NewWebhookHandler(db)
+	conversionHandler := handlers.NewConversionHandler(db, adsClient, cfg, authHandler.GetCustomerID, authHandler.GetManagerCustomerID)
 	contactHandler := handlers.NewContactHandler(db, conversionHandler)
+	mappingHandler := handlers.NewMappingHandler(db, adsClient, cfg, authHandler.GetCustomerID, authHandler.GetManagerCustomerID)
 
 	mux := http.NewServeMux()
 
@@ -42,10 +48,14 @@ func main() {
 	mux.HandleFunc("GET /auth/google/callback", authHandler.GoogleCallback)
 	mux.HandleFunc("GET /auth/status", authHandler.AuthStatus)
 	mux.HandleFunc("DELETE /auth/google", authHandler.Disconnect)
+	mux.HandleFunc("POST /auth/customer-id", authHandler.SetCustomerID)
 
 	// Webhooks
 	mux.HandleFunc("POST /webhooks/website-lead", webhookHandler.WebsiteLead)
 	mux.HandleFunc("POST /webhooks/google-lead", webhookHandler.GoogleLead)
+	// Google sends HEAD/GET to verify the endpoint is reachable before activating the webhook
+	mux.HandleFunc("HEAD /webhooks/google-lead", webhookHandler.GoogleLeadVerify)
+	mux.HandleFunc("GET /webhooks/google-lead", webhookHandler.GoogleLeadVerify)
 
 	// Conversions
 	mux.HandleFunc("POST /conversions/upload", conversionHandler.Upload)
@@ -55,10 +65,15 @@ func main() {
 	mux.HandleFunc("GET /contacts/{id}", contactHandler.Get)
 	mux.HandleFunc("PATCH /contacts/{id}/stage", contactHandler.UpdateStage)
 
-	// Conversion Actions (Google Ads conversion action registry)
+	// Conversion Actions (local registry)
 	mux.HandleFunc("GET /conversion-actions", mappingHandler.ListConversionActions)
 	mux.HandleFunc("POST /conversion-actions", mappingHandler.CreateConversionAction)
 	mux.HandleFunc("DELETE /conversion-actions/{id}", mappingHandler.DeleteConversionAction)
+
+	// Google Ads live — accounts, conversion actions
+	mux.HandleFunc("GET /google-ads/accounts", mappingHandler.FetchGoogleAccounts)
+	mux.HandleFunc("GET /google-ads/conversion-actions", mappingHandler.FetchGoogleConversionActions)
+	mux.HandleFunc("POST /google-ads/conversion-actions", mappingHandler.CreateGoogleConversionAction)
 
 	// Event Mappings (CRM stage → conversion action)
 	mux.HandleFunc("GET /event-mappings", mappingHandler.ListEventMappings)

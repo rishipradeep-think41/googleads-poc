@@ -193,6 +193,39 @@
             <div id="authActions">
                 <button onclick="connectGoogle()">Connect Google Ads</button>
             </div>
+            <div id="customerIdSection" style="display:none; margin-top:16px;">
+                <div style="margin-bottom:12px;">
+                    <button onclick="loadGoogleAccounts()" id="loadAccountsBtn" style="font-size:0.85rem;padding:6px 14px;">
+                        Load Accounts from Google Ads
+                    </button>
+                    <span id="loadAccountsStatus" style="font-size:0.8rem;color:#888;margin-left:10px;"></span>
+                </div>
+                <div id="accountPickerSection" style="display:none;margin-bottom:16px;">
+                    <label style="font-size:0.85rem;font-weight:600;">Select Client Account</label>
+                    <select id="accountPicker" onchange="onAccountPicked()" style="width:100%;margin-top:6px;padding:8px;border-radius:6px;border:1px solid #ddd;">
+                        <option value="">— choose an account —</option>
+                    </select>
+                    <label style="font-size:0.85rem;font-weight:600;margin-top:10px;display:block;">Select Manager Account <span style="color:#888;font-weight:400">(MCC — leave blank if direct access)</span></label>
+                    <select id="managerPicker" style="width:100%;margin-top:6px;padding:8px;border-radius:6px;border:1px solid #ddd;">
+                        <option value="">— none (direct access) —</option>
+                    </select>
+                    <button onclick="saveCustomerId()" class="success" style="margin-top:10px;">Use Selected Accounts</button>
+                </div>
+                <details style="margin-top:8px;">
+                    <summary style="font-size:0.8rem;color:#888;cursor:pointer;">Enter IDs manually instead</summary>
+                    <div class="inline-form" style="margin-top:10px;">
+                        <div class="field">
+                            <label>Client Account ID</label>
+                            <input type="text" id="customerIdInput" placeholder="123-456-7890">
+                        </div>
+                        <div class="field">
+                            <label>Manager Account ID <span style="color:#888;font-weight:400">(MCC)</span></label>
+                            <input type="text" id="managerCustomerIdInput" placeholder="Leave empty for direct accounts">
+                        </div>
+                        <button onclick="saveCustomerIdManual()" class="success">Save</button>
+                    </div>
+                </details>
+            </div>
         </div>
 
         <!-- Tabs -->
@@ -249,19 +282,58 @@
             <!-- Conversion Actions -->
             <div class="card">
                 <h2>Conversion Actions</h2>
-                <p class="section-desc">Register Google Ads conversion actions (type UPLOAD_CLICKS). Get the resource name from your Google Ads account under Tools → Conversions.</p>
+                <p class="section-desc">Link Aurasell to your Google Ads conversion actions. Fetch existing ones directly from your account, or let Aurasell create a new one for you.</p>
 
-                <div class="inline-form" style="margin-bottom: 16px;">
-                    <div class="field">
-                        <label>Name</label>
-                        <input type="text" id="caName" placeholder="Deal Closed Won">
-                    </div>
-                    <div class="field">
-                        <label>Resource Name</label>
-                        <input type="text" id="caResource" placeholder="customers/123/conversionActions/456">
-                    </div>
-                    <button onclick="createConversionAction()">Add</button>
+                <!-- Mode toggle -->
+                <div style="display:flex;gap:8px;margin-bottom:16px;">
+                    <button id="btnModeSelect" onclick="setCAMode('select')" class="small">Use Existing from Google Ads</button>
+                    <button id="btnModeCreate" onclick="setCAMode('create')" class="small secondary">Create New in Google Ads</button>
+                    <button id="btnModeManual" onclick="setCAMode('manual')" class="small secondary">Enter Manually</button>
                 </div>
+
+                <!-- Mode: select existing from Google Ads -->
+                <div id="caModeSelect" style="display:none;margin-bottom:16px;">
+                    <div class="inline-form">
+                        <div class="field" style="flex:2">
+                            <label>Conversion Actions in your Google Ads account</label>
+                            <select id="caGoogleSelect">
+                                <option value="">Click "Load" to fetch from Google Ads</option>
+                            </select>
+                        </div>
+                        <button onclick="loadGoogleConversionActions()" class="secondary" style="white-space:nowrap">Load from Google Ads</button>
+                        <button onclick="useSelectedGoogleAction()" style="white-space:nowrap">Add Selected</button>
+                    </div>
+                    <p style="font-size:0.8rem;color:#888;margin-top:6px;">Only shows <code>UPLOAD_CLICKS</code> type actions — the correct type for offline conversion imports.</p>
+                </div>
+
+                <!-- Mode: create new in Google Ads -->
+                <div id="caModeCreate" style="display:none;margin-bottom:16px;">
+                    <div class="inline-form">
+                        <div class="field" style="flex:2">
+                            <label>New Conversion Action Name</label>
+                            <input type="text" id="caNewName" placeholder="e.g. Aurasell — Closed Won">
+                        </div>
+                        <button onclick="createInGoogle()" class="success" style="white-space:nowrap">Create in Google Ads</button>
+                    </div>
+                    <p style="font-size:0.8rem;color:#888;margin-top:6px;">Aurasell will create an <code>UPLOAD_CLICKS</code> conversion action in your Google Ads account and register it here automatically. Names must be unique in your account.</p>
+                </div>
+
+                <!-- Mode: manual entry -->
+                <div id="caModeManual" style="display:none;margin-bottom:16px;">
+                    <div class="inline-form">
+                        <div class="field">
+                            <label>Name</label>
+                            <input type="text" id="caName" placeholder="Deal Closed Won">
+                        </div>
+                        <div class="field">
+                            <label>Resource Name</label>
+                            <input type="text" id="caResource" placeholder="customers/123/conversionActions/456">
+                        </div>
+                        <button onclick="createConversionAction()">Add</button>
+                    </div>
+                    <p style="font-size:0.8rem;color:#888;margin-top:6px;">Find the resource name in Google Ads → Tools → Conversions → click the action → copy the ID from the URL.</p>
+                </div>
+
                 <div id="conversionActionsContainer">
                     <div class="empty-state">No conversion actions registered yet.</div>
                 </div>
@@ -357,17 +429,100 @@
                 const dot = document.getElementById('authDot');
                 const text = document.getElementById('authText');
                 const actions = document.getElementById('authActions');
+                const cidSection = document.getElementById('customerIdSection');
+                const cidInput = document.getElementById('customerIdInput');
+                const mgrInput = document.getElementById('managerCustomerIdInput');
 
                 if (json.data?.connected) {
                     dot.classList.add('connected');
-                    text.textContent = 'Connected (Customer: ' + json.data.customer_id + ')';
+                    const cid = json.data.customer_id;
+                    const mgr = json.data.manager_customer_id;
+                    let statusText = cid ? `Connected (Client: ${cid}` : 'Connected — Customer ID not set';
+                    if (cid && mgr) statusText += `, Manager: ${mgr}`;
+                    if (cid) statusText += ')';
+                    text.textContent = statusText;
                     actions.innerHTML = '<button class="danger" onclick="disconnectGoogle()">Disconnect</button>';
+                    cidSection.style.display = 'block';
+                    if (cid) cidInput.value = cid;
+                    if (mgr) mgrInput.value = mgr;
                 } else {
                     dot.classList.remove('connected');
                     text.textContent = 'Not connected';
                     actions.innerHTML = '<button onclick="connectGoogle()">Connect Google Ads</button>';
+                    cidSection.style.display = 'none';
                 }
             } catch { document.getElementById('authText').textContent = 'Unable to check status'; }
+        }
+
+        async function loadGoogleAccounts() {
+            const btn = document.getElementById('loadAccountsBtn');
+            const status = document.getElementById('loadAccountsStatus');
+            btn.disabled = true;
+            status.textContent = 'Loading…';
+            try {
+                const res = await fetch(API + '/google-ads/accounts');
+                const json = await res.json();
+                if (!json.success) { status.textContent = 'Error: ' + json.message; btn.disabled = false; return; }
+
+                const accounts = json.data || [];
+                const clientPicker = document.getElementById('accountPicker');
+                const mgrPicker = document.getElementById('managerPicker');
+
+                // Clear existing options
+                clientPicker.innerHTML = '<option value="">— choose a client account —</option>';
+                mgrPicker.innerHTML = '<option value="">— none (direct access) —</option>';
+
+                accounts.forEach(a => {
+                    const label = [
+                        a.descriptive_name || '(unnamed)',
+                        `ID: ${a.id}`,
+                        a.is_manager ? 'MCC' : '',
+                        a.is_test_account ? 'TEST' : '',
+                    ].filter(Boolean).join(' · ');
+
+                    const opt = new Option(label, a.id);
+                    clientPicker.appendChild(opt.cloneNode(true));
+                    if (a.is_manager) mgrPicker.appendChild(opt);
+                });
+
+                document.getElementById('accountPickerSection').style.display = 'block';
+                status.textContent = `${accounts.length} account(s) found`;
+            } catch(e) {
+                status.textContent = 'Failed to load: ' + e.message;
+            }
+            btn.disabled = false;
+        }
+
+        function onAccountPicked() {
+            // pre-fill manual inputs too, in case user wants to cross-check
+            const cid = document.getElementById('accountPicker').value;
+            if (cid) document.getElementById('customerIdInput').value = cid;
+        }
+
+        async function saveCustomerId() {
+            const cid = document.getElementById('accountPicker').value;
+            const mgr = document.getElementById('managerPicker').value;
+            if (!cid) { toast('Please select a client account', 'error'); return; }
+            await _persistCustomerIds(cid, mgr);
+        }
+
+        async function saveCustomerIdManual() {
+            const cid = document.getElementById('customerIdInput').value.trim();
+            const mgr = document.getElementById('managerCustomerIdInput').value.trim();
+            if (!cid) { toast('Please enter a Client Account ID', 'error'); return; }
+            await _persistCustomerIds(cid, mgr);
+        }
+
+        async function _persistCustomerIds(cid, mgr) {
+            try {
+                const res = await fetch(API + '/auth/customer-id', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ customer_id: cid, manager_customer_id: mgr }),
+                });
+                const json = await res.json();
+                if (json.success) { toast('Account saved!'); checkAuth(); }
+                else { toast(json.message, 'error'); }
+            } catch { toast('Failed to save', 'error'); }
         }
 
         function connectGoogle() { window.location.href = API + '/auth/google'; }
@@ -414,6 +569,78 @@
                 const json = await res.json();
                 if (json.success) { toast('Google lead form contact created!'); form.reset(); } else { toast(json.message, 'error'); }
             } catch { toast('Request failed', 'error'); }
+        }
+
+        // --- Conversion Action mode toggle ---
+        function setCAMode(mode) {
+            document.getElementById('caModeSelect').style.display = mode === 'select' ? 'block' : 'none';
+            document.getElementById('caModeCreate').style.display = mode === 'create' ? 'block' : 'none';
+            document.getElementById('caModeManual').style.display  = mode === 'manual'  ? 'block' : 'none';
+
+            document.getElementById('btnModeSelect').className = 'small' + (mode === 'select' ? '' : ' secondary');
+            document.getElementById('btnModeCreate').className = 'small' + (mode === 'create' ? ' success' : ' secondary');
+            document.getElementById('btnModeManual').className  = 'small' + (mode === 'manual'  ? '' : ' secondary');
+        }
+
+        // Fetch UPLOAD_CLICKS actions live from the connected Google Ads account
+        async function loadGoogleConversionActions() {
+            const select = document.getElementById('caGoogleSelect');
+            select.innerHTML = '<option value="">Loading from Google Ads…</option>';
+            try {
+                const res = await fetch(API + '/google-ads/conversion-actions');
+                const json = await res.json();
+                if (!json.success) { toast(json.message, 'error'); return; }
+                const actions = json.data || [];
+                if (actions.length === 0) {
+                    select.innerHTML = '<option value="">No UPLOAD_CLICKS actions found in account</option>';
+                    return;
+                }
+                select.innerHTML = actions.map(a =>
+                    `<option value="${a.resourceName}" data-name="${a.name}">${a.name} (${a.status})</option>`
+                ).join('');
+                toast(`Loaded ${actions.length} conversion action(s) from Google Ads`);
+            } catch (e) {
+                select.innerHTML = '<option value="">Failed to load — is Google Ads connected?</option>';
+                toast('Failed to fetch from Google Ads', 'error');
+            }
+        }
+
+        // Save the dropdown selection into our local DB
+        async function useSelectedGoogleAction() {
+            const select = document.getElementById('caGoogleSelect');
+            const resourceName = select.value;
+            const name = select.selectedOptions[0]?.dataset.name;
+            if (!resourceName || !name) { toast('Please select a conversion action', 'error'); return; }
+            try {
+                const res = await fetch(API + '/conversion-actions', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, resource_name: resourceName }),
+                });
+                const json = await res.json();
+                if (json.success) { toast(`"${name}" added!`); loadConversionActions(); }
+                else { toast(json.message, 'error'); }
+            } catch { toast('Failed to save', 'error'); }
+        }
+
+        // Create a brand-new UPLOAD_CLICKS action inside Google Ads, then save locally
+        async function createInGoogle() {
+            const name = document.getElementById('caNewName').value.trim();
+            if (!name) { toast('Please enter a name for the conversion action', 'error'); return; }
+            const btn = event.target;
+            btn.disabled = true; btn.textContent = 'Creating…';
+            try {
+                const res = await fetch(API + '/google-ads/conversion-actions', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name }),
+                });
+                const json = await res.json();
+                if (json.success) {
+                    toast(`"${name}" created in Google Ads!`);
+                    document.getElementById('caNewName').value = '';
+                    loadConversionActions();
+                } else { toast(json.message, 'error'); }
+            } catch { toast('Failed to create', 'error'); }
+            finally { btn.disabled = false; btn.textContent = 'Create in Google Ads'; }
         }
 
         // --- Conversion Actions ---
@@ -545,7 +772,7 @@
 
                 let html = `<table>
                     <thead><tr>
-                        <th>ID</th><th>Name</th><th>Email</th><th>Source</th>
+                        <th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Source</th>
                         <th>Identifiers</th><th>Stage</th><th>Conversion</th><th>Actions</th>
                     </tr></thead><tbody>`;
 
@@ -560,11 +787,23 @@
                         ? '<span class="status-badge badge-closed_won">Uploaded</span>'
                         : '—';
 
-                    // Show which identifiers are available
+                    // Show identifier type tags + actual values
                     let idTags = '';
-                    if (c.gclid) idTags += '<span class="method-tag method-gclid">GCLID</span> ';
-                    if (c.email) idTags += '<span class="method-tag method-enhanced">Email</span> ';
-                    if (c.phone) idTags += '<span class="method-tag method-both">Phone</span> ';
+                    if (c.gclid) idTags += `
+                        <div style="margin-bottom:3px;">
+                            <span class="method-tag method-gclid">GCLID</span>
+                            <code style="font-size:0.72rem;color:#555;margin-left:4px;" title="${c.gclid}">${c.gclid.substring(0, 20)}…</code>
+                        </div>`;
+                    if (c.email) idTags += `
+                        <div style="margin-bottom:3px;">
+                            <span class="method-tag method-enhanced">Email</span>
+                            <code style="font-size:0.72rem;color:#555;margin-left:4px;">${c.email}</code>
+                        </div>`;
+                    if (c.phone) idTags += `
+                        <div>
+                            <span class="method-tag method-both">Phone</span>
+                            <code style="font-size:0.72rem;color:#555;margin-left:4px;">${c.phone}</code>
+                        </div>`;
                     if (!idTags) idTags = '<span style="color:#999;">None</span>';
 
                     const canUpload = !c.conversion_uploaded && (c.gclid || c.email || c.phone);
@@ -572,7 +811,8 @@
                     html += `<tr>
                         <td>${c.id}</td>
                         <td>${c.name || '—'}</td>
-                        <td>${c.email || '—'}</td>
+                        <td style="font-size:0.82rem;">${c.email || '—'}</td>
+                        <td style="font-size:0.82rem;">${c.phone || '—'}</td>
                         <td>${sourceBadge}</td>
                         <td>${idTags}</td>
                         <td>${stageBadge}</td>
@@ -663,6 +903,7 @@
         }
 
         // --- Init ---
+        setCAMode('select');
         checkAuth();
         loadContacts();
 

@@ -11,6 +11,7 @@ import (
 
 	"googleads-integration/internal/config"
 	"googleads-integration/internal/database"
+	"googleads-integration/internal/googleads"
 	"googleads-integration/internal/models"
 
 	"golang.org/x/oauth2"
@@ -21,10 +22,11 @@ type AuthHandler struct {
 	db          *database.DB
 	oauthConfig *oauth2.Config
 	cfg         *config.Config
+	adsClient   *googleads.Client
 	stateToken  string
 }
 
-func NewAuthHandler(db *database.DB, cfg *config.Config) *AuthHandler {
+func NewAuthHandler(db *database.DB, cfg *config.Config, adsClient *googleads.Client) *AuthHandler {
 	oauthCfg := &oauth2.Config{
 		ClientID:     cfg.GoogleClientID,
 		ClientSecret: cfg.GoogleClientSecret,
@@ -39,6 +41,7 @@ func NewAuthHandler(db *database.DB, cfg *config.Config) *AuthHandler {
 		db:          db,
 		oauthConfig: oauthCfg,
 		cfg:         cfg,
+		adsClient:   adsClient,
 	}
 }
 
@@ -72,11 +75,28 @@ func (h *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	log.Printf("=== OAuth access token (for manual curl): %s", token.AccessToken)
+	log.Printf("=== curl command to verify accessible customers:")
+	log.Printf(`=== curl -s -H "Authorization: Bearer %s" -H "developer-token: %s" https://googleads.googleapis.com/v19/customers:listAccessibleCustomers`, token.AccessToken, h.cfg.GoogleAdsDevToken)
+
+	// Auto-discover all accessible customer IDs from the token.
+	customerID := h.cfg.GoogleAdsCustomerID
+	ids, err := h.adsClient.ListAccessibleCustomers(token.AccessToken)
+	if err != nil {
+		log.Printf("ListAccessibleCustomers error: %v", err)
+	} else {
+		log.Printf("ListAccessibleCustomers returned %d account(s): %v", len(ids), ids)
+		if len(ids) > 0 {
+			customerID = ids[0]
+			log.Printf("Auto-selected first account as customer ID: %s", customerID)
+		}
+	}
+
 	auth := &models.GoogleAuth{
 		AccessToken:  token.AccessToken,
 		RefreshToken: token.RefreshToken,
 		TokenExpiry:  token.Expiry,
-		CustomerID:   h.cfg.GoogleAdsCustomerID,
+		CustomerID:   customerID,
 	}
 
 	if err := h.db.SaveAuth(auth); err != nil {
@@ -112,9 +132,52 @@ func (h *AuthHandler) AuthStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, models.APIResponse{
 		Success: true,
 		Data: map[string]interface{}{
-			"connected":    true,
-			"customer_id":  auth.CustomerID,
-			"token_expiry": auth.TokenExpiry.Format(time.RFC3339),
+			"connected":           true,
+			"customer_id":         auth.CustomerID,
+			"manager_customer_id": auth.ManagerCustomerID,
+			"token_expiry":        auth.TokenExpiry.Format(time.RFC3339),
+		},
+	})
+}
+
+// SetCustomerID lets the user manually set the Google Ads customer ID and optional
+// manager account ID (MCC) after connecting.
+func (h *AuthHandler) SetCustomerID(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		CustomerID        string `json:"customer_id"`
+		ManagerCustomerID string `json:"manager_customer_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.CustomerID == "" {
+		writeJSON(w, http.StatusBadRequest, models.APIResponse{
+			Success: false, Message: "customer_id is required",
+		})
+		return
+	}
+
+	auth, err := h.db.GetAuth()
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, models.APIResponse{
+			Success: false, Message: "no Google Ads account connected",
+		})
+		return
+	}
+
+	auth.CustomerID = req.CustomerID
+	auth.ManagerCustomerID = req.ManagerCustomerID
+	if err := h.db.SaveAuth(auth); err != nil {
+		writeJSON(w, http.StatusInternalServerError, models.APIResponse{
+			Success: false, Message: "failed to save customer IDs",
+		})
+		return
+	}
+
+	log.Printf("Customer ID set to: %s, Manager Customer ID set to: %s", req.CustomerID, req.ManagerCustomerID)
+	writeJSON(w, http.StatusOK, models.APIResponse{
+		Success: true,
+		Message: "Customer IDs saved",
+		Data: map[string]string{
+			"customer_id":         req.CustomerID,
+			"manager_customer_id": req.ManagerCustomerID,
 		},
 	})
 }
@@ -133,6 +196,23 @@ func (h *AuthHandler) Disconnect(w http.ResponseWriter, r *http.Request) {
 		Success: true,
 		Message: "Google Ads account disconnected",
 	})
+}
+
+// GetCustomerID returns the Google Ads client account ID (the account being queried).
+func (h *AuthHandler) GetCustomerID() string {
+	if auth, err := h.db.GetAuth(); err == nil && auth.CustomerID != "" {
+		return auth.CustomerID
+	}
+	return h.cfg.GoogleAdsCustomerID
+}
+
+// GetManagerCustomerID returns the MCC (manager) account ID used as login-customer-id.
+// Returns empty string when there is no manager account (direct-access mode).
+func (h *AuthHandler) GetManagerCustomerID() string {
+	if auth, err := h.db.GetAuth(); err == nil {
+		return auth.ManagerCustomerID
+	}
+	return ""
 }
 
 // GetValidToken returns a valid access token, refreshing if necessary.
